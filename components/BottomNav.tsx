@@ -1,3 +1,5 @@
+"use client"
+
 import { Flex, Box, Text } from "@radix-ui/themes"
 import { Layers, BookOpen, User, MessageCircle } from "lucide-react"
 import Link from "next/link"
