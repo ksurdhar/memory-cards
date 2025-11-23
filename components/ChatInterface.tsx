@@ -28,6 +28,7 @@ import {
   updateConversationTitle,
   saveMessage,
   getConversationMessages,
+  getConversations,
 } from "@/lib/db"
 import { useOnlineStatus } from "@/lib/hooks"
 import { ChatHistoryDrawer } from "./ChatHistoryDrawer"
@@ -188,6 +189,22 @@ export function ChatInterface() {
     setMessages(uiMessages as Parameters<typeof setMessages>[0])
     setExpandedToolCalls(new Set())
   }
+
+  // Auto-load most recent conversation if it was active within last 30 minutes
+  useEffect(() => {
+    const loadRecentConversation = async () => {
+      const conversations = await getConversations()
+      if (conversations.length === 0) return
+
+      const mostRecent = conversations[0]
+      const thirtyMinutesAgo = Date.now() - 30 * 60 * 1000
+      if (mostRecent.updatedAt.getTime() > thirtyMinutesAgo) {
+        handleSelectConversation(mostRecent.id)
+      }
+    }
+    loadRecentConversation()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   return (
     <>
