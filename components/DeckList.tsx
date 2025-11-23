@@ -1,0 +1,106 @@
+"use client"
+
+import { useState } from "react"
+import { useLiveQuery } from "dexie-react-hooks"
+import { db, createDeck, deleteDeck } from "@/lib/db"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+    DialogTrigger,
+} from "@/components/ui/dialog"
+import { Plus, Trash2, Play } from "lucide-react"
+import Link from "next/link"
+
+export function DeckList() {
+    const decks = useLiveQuery(() => db.decks.toArray())
+    const [newDeckName, setNewDeckName] = useState("")
+    const [isOpen, setIsOpen] = useState(false)
+
+    const handleCreateDeck = async () => {
+        if (!newDeckName.trim()) return
+        await createDeck(newDeckName, "")
+        setNewDeckName("")
+        setIsOpen(false)
+    }
+
+    if (!decks) return <div>Loading...</div>
+
+    return (
+        <div className="space-y-4">
+            <div className="flex items-center justify-between">
+                <h2 className="text-2xl font-bold tracking-tight">My Decks</h2>
+                <Dialog open={isOpen} onOpenChange={setIsOpen}>
+                    <DialogTrigger asChild>
+                        <Button>
+                            <Plus className="mr-2 h-4 w-4" /> New Deck
+                        </Button>
+                    </DialogTrigger>
+                    <DialogContent>
+                        <DialogHeader>
+                            <DialogTitle>Create New Deck</DialogTitle>
+                            <DialogDescription>
+                                Give your deck a name to get started.
+                            </DialogDescription>
+                        </DialogHeader>
+                        <div className="py-4">
+                            <Input
+                                placeholder="Deck Name (e.g., Japanese Vocab)"
+                                value={newDeckName}
+                                onChange={(e) => setNewDeckName(e.target.value)}
+                                onKeyDown={(e) => {
+                                    if (e.key === "Enter") handleCreateDeck()
+                                }}
+                            />
+                        </div>
+                        <DialogFooter>
+                            <Button onClick={handleCreateDeck}>Create Deck</Button>
+                        </DialogFooter>
+                    </DialogContent>
+                </Dialog>
+            </div>
+
+            {decks.length === 0 ? (
+                <div className="flex h-[200px] flex-col items-center justify-center rounded-lg border border-dashed border-slate-300 bg-slate-50 text-slate-500">
+                    <p>No decks yet. Create one to start learning!!</p>
+                </div>
+            ) : (
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    {decks.map((deck) => (
+                        <div
+                            key={deck.id}
+                            className="group relative flex flex-col justify-between rounded-lg border border-slate-200 bg-white p-6 shadow-sm transition-all hover:shadow-md"
+                        >
+                            <div>
+                                <h3 className="font-semibold text-lg">{deck.name}</h3>
+                                <p className="text-sm text-slate-500">
+                                    Created {deck.createdAt.toLocaleDateString()}
+                                </p>
+                            </div>
+                            <div className="mt-4 flex items-center gap-2">
+                                <Link href={`/deck/${deck.id}`} className="flex-1">
+                                    <Button className="w-full" variant="default">
+                                        <Play className="mr-2 h-4 w-4" /> Study
+                                    </Button>
+                                </Link>
+                                <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="text-slate-400 hover:text-red-500"
+                                    onClick={() => deleteDeck(deck.id)}
+                                >
+                                    <Trash2 className="h-4 w-4" />
+                                </Button>
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            )}
+        </div>
+    )
+}
