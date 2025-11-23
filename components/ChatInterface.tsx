@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { useChat } from "@ai-sdk/react"
-import { DefaultChatTransport } from "ai"
+import { DefaultChatTransport, lastAssistantMessageIsCompleteWithToolCalls } from "ai"
 import {
   Box,
   Button,
@@ -17,7 +17,7 @@ import {
   Callout,
 } from "@radix-ui/themes"
 import { Send, Settings, Sparkles, WifiOff } from "lucide-react"
-import { createDeck, createCard } from "@/lib/db"
+import { createDeck, createCard, listAllDecks, getCardsByDeck, findDeckByName } from "@/lib/db"
 import { useOnlineStatus } from "@/lib/hooks"
 
 export function ChatInterface() {
@@ -30,7 +30,36 @@ export function ChatInterface() {
       api: "/api/chat",
       body: { provider },
     }),
+    sendAutomaticallyWhen: lastAssistantMessageIsCompleteWithToolCalls,
     async onToolCall({ toolCall }) {
+      // Read operations
+      if (toolCall.toolName === "listDecks") {
+        const decks = await listAllDecks()
+        addToolOutput({
+          tool: "listDecks",
+          toolCallId: toolCall.toolCallId,
+          output: { decks, message: `Found ${decks.length} deck(s).` },
+        })
+      }
+      if (toolCall.toolName === "findDeck") {
+        const { name } = toolCall.input as { name: string }
+        const matches = await findDeckByName(name)
+        addToolOutput({
+          tool: "findDeck",
+          toolCallId: toolCall.toolCallId,
+          output: { matches, message: `Found ${matches.length} matching deck(s).` },
+        })
+      }
+      if (toolCall.toolName === "getCards") {
+        const { deckId } = toolCall.input as { deckId: string }
+        const cards = await getCardsByDeck(deckId)
+        addToolOutput({
+          tool: "getCards",
+          toolCallId: toolCall.toolCallId,
+          output: { cards, message: `Found ${cards.length} card(s) in deck.` },
+        })
+      }
+      // Write operations
       if (toolCall.toolName === "createDeck") {
         const { name, description } = toolCall.input as { name: string; description: string }
         const id = await createDeck(name, description)
@@ -156,9 +185,22 @@ export function ChatInterface() {
                         </Text>
                       )
                     }
-                    if (part.type === "tool-createDeck" || part.type === "tool-addCard") {
+                    if (
+                      part.type === "tool-listDecks" ||
+                      part.type === "tool-findDeck" ||
+                      part.type === "tool-getCards" ||
+                      part.type === "tool-createDeck" ||
+                      part.type === "tool-addCard"
+                    ) {
                       const toolName = part.type.replace("tool-", "")
                       const isDone = part.state === "output-available"
+                      const toolLabels: Record<string, string> = {
+                        listDecks: "Listing decks...",
+                        findDeck: "Finding deck...",
+                        getCards: "Getting cards...",
+                        createDeck: "Creating deck...",
+                        addCard: "Adding card...",
+                      }
                       return (
                         <Flex
                           key={index}
@@ -171,10 +213,7 @@ export function ChatInterface() {
                             opacity: 0.8,
                           }}
                         >
-                          <Text size="1">
-                            {toolName === "createDeck" && "Creating deck..."}
-                            {toolName === "addCard" && "Adding card..."}
-                          </Text>
+                          <Text size="1">{toolLabels[toolName] || `${toolName}...`}</Text>
                           {isDone && (
                             <Text size="1" color="green">
                               Done

@@ -93,3 +93,41 @@ export async function deleteDeck(id: string) {
     await db.decks.delete(id)
   })
 }
+
+// List all decks with card counts
+export async function listAllDecks() {
+  const decks = await db.decks.toArray()
+  const decksWithCounts = await Promise.all(
+    decks.map(async (deck) => ({
+      id: deck.id,
+      name: deck.name,
+      description: deck.description,
+      cardCount: await db.cards.where({ deckId: deck.id }).count(),
+      createdAt: deck.createdAt,
+    }))
+  )
+  return decksWithCounts
+}
+
+// Get all cards in a deck
+export async function getCardsByDeck(deckId: string) {
+  const cards = await db.cards.where({ deckId }).toArray()
+  return cards.map((card) => ({
+    id: card.id,
+    front: card.front,
+    back: card.back,
+    state: card.state, // 0=New, 1=Learning, 2=Review, 3=Relearning
+  }))
+}
+
+// Find a deck by name (case-insensitive partial match)
+export async function findDeckByName(name: string) {
+  const decks = await db.decks.toArray()
+  const searchLower = name.toLowerCase()
+  const matches = decks.filter((deck) => deck.name.toLowerCase().includes(searchLower))
+  return matches.map((deck) => ({
+    id: deck.id,
+    name: deck.name,
+    description: deck.description,
+  }))
+}

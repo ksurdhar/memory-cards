@@ -20,6 +20,14 @@ import Link from "next/link"
 
 export function DeckList() {
   const decks = useLiveQuery(() => db.decks.toArray())
+  const cardCounts = useLiveQuery(async () => {
+    const decks = await db.decks.toArray()
+    const counts: Record<string, number> = {}
+    for (const deck of decks) {
+      counts[deck.id] = await db.cards.where({ deckId: deck.id }).count()
+    }
+    return counts
+  }, [])
   const [newDeckName, setNewDeckName] = useState("")
   const [isCreateDeckOpen, setIsCreateDeckOpen] = useState(false)
 
@@ -194,9 +202,17 @@ export function DeckList() {
                   <Heading size="4" mb="1">
                     {deck.name}
                   </Heading>
-                  <Text size="2" color="gray">
-                    Created {deck.createdAt.toLocaleDateString()}
-                  </Text>
+                  <Flex gap="2" align="center">
+                    <Text size="2" color="gray">
+                      {cardCounts?.[deck.id] ?? 0} cards
+                    </Text>
+                    <Text size="2" color="gray">
+                      •
+                    </Text>
+                    <Text size="2" color="gray">
+                      Created {deck.createdAt.toLocaleDateString()}
+                    </Text>
+                  </Flex>
                 </Box>
                 <Flex gap="2" mt="2" align="center">
                   <Box flexGrow="1">
