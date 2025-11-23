@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { useLiveQuery } from "dexie-react-hooks"
-import { db, createDeck, deleteDeck } from "@/lib/db"
+import { db, createDeck, deleteDeck, createCard } from "@/lib/db"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import {
@@ -14,19 +14,39 @@ import {
     DialogTitle,
     DialogTrigger,
 } from "@/components/ui/dialog"
-import { Plus, Trash2, Play } from "lucide-react"
+import { Plus, Trash2, Play, FilePlus } from "lucide-react"
 import Link from "next/link"
 
 export function DeckList() {
     const decks = useLiveQuery(() => db.decks.toArray())
     const [newDeckName, setNewDeckName] = useState("")
-    const [isOpen, setIsOpen] = useState(false)
+    const [isCreateDeckOpen, setIsCreateDeckOpen] = useState(false)
+
+    // Add Card State
+    const [selectedDeckId, setSelectedDeckId] = useState<string | null>(null)
+    const [cardFront, setCardFront] = useState("")
+    const [cardBack, setCardBack] = useState("")
+    const [isAddCardOpen, setIsAddCardOpen] = useState(false)
 
     const handleCreateDeck = async () => {
         if (!newDeckName.trim()) return
         await createDeck(newDeckName, "")
         setNewDeckName("")
-        setIsOpen(false)
+        setIsCreateDeckOpen(false)
+    }
+
+    const handleAddCard = async () => {
+        if (!selectedDeckId || !cardFront.trim() || !cardBack.trim()) return
+        await createCard(selectedDeckId, cardFront, cardBack)
+        setCardFront("")
+        setCardBack("")
+        setIsAddCardOpen(false)
+        setSelectedDeckId(null)
+    }
+
+    const openAddCardDialog = (deckId: string) => {
+        setSelectedDeckId(deckId)
+        setIsAddCardOpen(true)
     }
 
     if (!decks) return <div>Loading...</div>
@@ -35,7 +55,7 @@ export function DeckList() {
         <div className="space-y-4">
             <div className="flex items-center justify-between">
                 <h2 className="text-2xl font-bold tracking-tight">My Decks</h2>
-                <Dialog open={isOpen} onOpenChange={setIsOpen}>
+                <Dialog open={isCreateDeckOpen} onOpenChange={setIsCreateDeckOpen}>
                     <DialogTrigger asChild>
                         <Button>
                             <Plus className="mr-2 h-4 w-4" /> New Deck
@@ -65,9 +85,45 @@ export function DeckList() {
                 </Dialog>
             </div>
 
+            {/* Add Card Dialog */}
+            <Dialog open={isAddCardOpen} onOpenChange={setIsAddCardOpen}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Add New Card</DialogTitle>
+                        <DialogDescription>
+                            Create a new flashcard for your deck.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <div className="space-y-4 py-4">
+                        <div className="space-y-2">
+                            <label className="text-sm font-medium">Front</label>
+                            <Input
+                                placeholder="Question or Term"
+                                value={cardFront}
+                                onChange={(e) => setCardFront(e.target.value)}
+                            />
+                        </div>
+                        <div className="space-y-2">
+                            <label className="text-sm font-medium">Back</label>
+                            <Input
+                                placeholder="Answer or Definition"
+                                value={cardBack}
+                                onChange={(e) => setCardBack(e.target.value)}
+                                onKeyDown={(e) => {
+                                    if (e.key === "Enter") handleAddCard()
+                                }}
+                            />
+                        </div>
+                    </div>
+                    <DialogFooter>
+                        <Button onClick={handleAddCard}>Add Card</Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
             {decks.length === 0 ? (
                 <div className="flex h-[200px] flex-col items-center justify-center rounded-lg border border-dashed border-slate-300 bg-slate-50 text-slate-500">
-                    <p>No decks yet. Create one to start learning!!</p>
+                    <p>No decks yet. Create one to start learning!</p>
                 </div>
             ) : (
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -88,6 +144,14 @@ export function DeckList() {
                                         <Play className="mr-2 h-4 w-4" /> Study
                                     </Button>
                                 </Link>
+                                <Button
+                                    variant="outline"
+                                    size="icon"
+                                    onClick={() => openAddCardDialog(deck.id)}
+                                    title="Add Card"
+                                >
+                                    <Plus className="h-4 w-4" />
+                                </Button>
                                 <Button
                                     variant="ghost"
                                     size="icon"
