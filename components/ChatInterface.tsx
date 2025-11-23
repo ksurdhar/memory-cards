@@ -1,8 +1,8 @@
-// @ts-nocheck
 "use client"
 
 import { useState } from "react"
 import { useChat } from "@ai-sdk/react"
+import { DefaultChatTransport } from "ai"
 import {
   Box,
   Button,
@@ -14,36 +14,56 @@ import {
   Select,
   Text,
   TextField,
+  Callout,
 } from "@radix-ui/themes"
-import { Send, Settings, Sparkles } from "lucide-react"
+import { Send, Settings, Sparkles, WifiOff } from "lucide-react"
 import { createDeck, createCard } from "@/lib/db"
+import { useOnlineStatus } from "@/lib/hooks"
 
 export function ChatInterface() {
   const [provider, setProvider] = useState("openai")
+  const [input, setInput] = useState("")
+  const isOnline = useOnlineStatus()
 
-  const { messages, input, handleInputChange, handleSubmit, addToolResult, isLoading } = useChat({
-    api: "/api/chat",
-    body: { provider },
-    maxSteps: 5,
+  const { messages, status, sendMessage, addToolOutput } = useChat({
+    transport: new DefaultChatTransport({
+      api: "/api/chat",
+      body: { provider },
+    }),
     async onToolCall({ toolCall }) {
       if (toolCall.toolName === "createDeck") {
-        const { name, description } = toolCall.args as any
+        const { name, description } = toolCall.input as { name: string; description: string }
         const id = await createDeck(name, description)
-        addToolResult({
+        addToolOutput({
+          tool: "createDeck",
           toolCallId: toolCall.toolCallId,
-          result: { id, message: `Deck '${name}' created successfully.` },
+          output: { id, message: `Deck '${name}' created successfully.` },
         })
       }
       if (toolCall.toolName === "addCard") {
-        const { deckId, front, back } = toolCall.args as any
+        const { deckId, front, back } = toolCall.input as {
+          deckId: string
+          front: string
+          back: string
+        }
         const id = await createCard(deckId, front, back)
-        addToolResult({
+        addToolOutput({
+          tool: "addCard",
           toolCallId: toolCall.toolCallId,
-          result: { id, message: "Card added successfully." },
+          output: { id, message: "Card added successfully." },
         })
       }
     },
   })
+
+  const isLoading = status === "streaming" || status === "submitted"
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!input.trim()) return
+    sendMessage({ text: input })
+    setInput("")
+  }
 
   return (
     <Flex direction="column" style={{ height: "calc(100vh - 60px)" }}>
@@ -128,30 +148,43 @@ export function ChatInterface() {
                     color: m.role === "user" ? "white" : "var(--gray-12)",
                   }}
                 >
-                  <Text size="2">{m.content}</Text>
-                  {m.toolInvocations?.map((toolInvocation) => (
-                    <Flex
-                      key={toolInvocation.toolCallId}
-                      mt="2"
-                      pt="2"
-                      align="center"
-                      gap="1"
-                      style={{
-                        borderTop: "1px solid var(--gray-a5)",
-                        opacity: 0.8,
-                      }}
-                    >
-                      <Text size="1">
-                        {toolInvocation.toolName === "createDeck" && "Creating deck..."}
-                        {toolInvocation.toolName === "addCard" && "Adding card..."}
-                      </Text>
-                      {"result" in toolInvocation && (
-                        <Text size="1" color="green">
-                          Done
+                  {m.parts.map((part, index) => {
+                    if (part.type === "text") {
+                      return (
+                        <Text key={index} size="2">
+                          {part.text}
                         </Text>
-                      )}
-                    </Flex>
-                  ))}
+                      )
+                    }
+                    if (part.type === "tool-createDeck" || part.type === "tool-addCard") {
+                      const toolName = part.type.replace("tool-", "")
+                      const isDone = part.state === "output-available"
+                      return (
+                        <Flex
+                          key={index}
+                          mt="2"
+                          pt="2"
+                          align="center"
+                          gap="1"
+                          style={{
+                            borderTop: "1px solid var(--gray-a5)",
+                            opacity: 0.8,
+                          }}
+                        >
+                          <Text size="1">
+                            {toolName === "createDeck" && "Creating deck..."}
+                            {toolName === "addCard" && "Adding card..."}
+                          </Text>
+                          {isDone && (
+                            <Text size="1" color="green">
+                              Done
+                            </Text>
+                          )}
+                        </Flex>
+                      )
+                    }
+                    return null
+                  })}
                 </Box>
               </Flex>
             ))}
@@ -183,17 +216,26 @@ export function ChatInterface() {
           background: "var(--color-background)",
         }}
       >
+        {!isOnline && (
+          <Callout.Root color="red" size="1" mb="3">
+            <Callout.Icon>
+              <WifiOff size={16} />
+            </Callout.Icon>
+            <Callout.Text>You are offline. Chat is unavailable.</Callout.Text>
+          </Callout.Root>
+        )}
         <form onSubmit={handleSubmit}>
           <Flex gap="2">
             <Box flexGrow="1">
               <TextField.Root
                 value={input}
-                onChange={handleInputChange}
-                placeholder="Create a deck about..."
+                onChange={(e) => setInput(e.target.value)}
+                placeholder={isOnline ? "Create a deck about..." : "Offline"}
                 size="2"
+                disabled={!isOnline || isLoading}
               />
             </Box>
-            <IconButton type="submit" size="2" disabled={isLoading}>
+            <IconButton type="submit" size="2" disabled={!isOnline || isLoading || !input.trim()}>
               <Send size={16} />
             </IconButton>
           </Flex>

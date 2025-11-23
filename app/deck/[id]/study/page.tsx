@@ -69,34 +69,12 @@ export default function StudyPage() {
       sm2Grade
     )
 
-    // Determine new state
-    let newStateValue = card.state
-
-    if (grade < 3) {
-      // Failed
-      if (card.state === 2) {
-        newStateValue = 3 // Relearning
-      } else {
-        newStateValue = 1 // Learning
-      }
-    } else {
-      // Passed
-      if (card.state === 0) {
-        newStateValue = 1 // New -> Learning
-      } else if (card.state === 1 || card.state === 3) {
-        if (newState.repetitions >= 3) {
-          newStateValue = 2 // Graduated to Review
-        }
-      }
-    }
-
     await db.cards.update(card.id, {
       due,
       scheduledDays: newState.interval,
       reps: newState.repetitions,
       difficulty: newState.easeFactor,
       lastReview: new Date(),
-      state: newStateValue,
     })
 
     await db.reviews.add({

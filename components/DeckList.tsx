@@ -190,25 +190,17 @@ export function DeckList() {
           {decks.map((deck) => (
             <Card key={deck.id} size="3">
               <Flex direction="column" gap="3">
-                <Link
-                  href={`/deck/${deck.id}`}
-                  style={{ textDecoration: "none", color: "inherit" }}
-                >
-                  <Box>
-                    <Heading size="4" mb="1">
-                      {deck.name}
-                    </Heading>
-                    <Text size="2" color="gray">
-                      Created {deck.createdAt.toLocaleDateString()}
-                    </Text>
-                  </Box>
-                </Link>
+                <Box>
+                  <Heading size="4" mb="1">
+                    {deck.name}
+                  </Heading>
+                  <Text size="2" color="gray">
+                    Created {deck.createdAt.toLocaleDateString()}
+                  </Text>
+                </Box>
                 <Flex gap="2" mt="2" align="center">
                   <Box flexGrow="1">
-                    <Link
-                      href={`/deck/${deck.id}/study`}
-                      style={{ width: "100%", display: "block" }}
-                    >
+                    <Link href={`/deck/${deck.id}`} style={{ width: "100%", display: "block" }}>
                       <Button variant="solid" size="2" style={{ width: "100%" }}>
                         <Play size={16} />
                         Study

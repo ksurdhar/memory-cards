@@ -1,7 +1,7 @@
 "use client"
 
 import { Flex, Box, Text } from "@radix-ui/themes"
-import { Layers, BookOpen, User, MessageCircle } from "lucide-react"
+import { Layers, BookOpen, Settings, MessageCircle } from "lucide-react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 
@@ -57,7 +57,7 @@ export function BottomNav() {
         <NavItem href="/" icon={Layers} label="Decks" active={isActive("/")} />
         <NavItem href="/study" icon={BookOpen} label="Study" active={isActive("/study")} />
         <NavItem href="/chat" icon={MessageCircle} label="Chat" active={isActive("/chat")} />
-        <NavItem href="/profile" icon={User} label="Profile" active={isActive("/profile")} />
+        <NavItem href="/settings" icon={Settings} label="Settings" active={isActive("/settings")} />
       </Flex>
     </Box>
   )
