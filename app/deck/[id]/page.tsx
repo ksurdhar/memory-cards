@@ -15,6 +15,7 @@ import {
   IconButton,
   TextField,
   Dialog,
+  Badge,
 } from "@radix-ui/themes"
 import { ArrowLeft, Play, Edit2, Trash2, Plus } from "lucide-react"
 import Link from "next/link"
@@ -144,7 +145,26 @@ export default function DeckDetailsPage() {
                     <Text as="div" size="2" color="gray">
                       {card.back}
                     </Text>
-                    <Flex gap="2" mt="2">
+                    <Flex gap="2" mt="2" align="center">
+                      <Badge
+                        color={
+                          card.state === 0
+                            ? "blue"
+                            : card.state === 1
+                              ? "orange"
+                              : card.state === 2
+                                ? "green"
+                                : "red"
+                        }
+                      >
+                        {card.state === 0
+                          ? "New"
+                          : card.state === 1
+                            ? "Learning"
+                            : card.state === 2
+                              ? "Review"
+                              : "Relearning"}
+                      </Badge>
                       <Text size="1" color="gray">
                         Reps: {card.reps}
                       </Text>
