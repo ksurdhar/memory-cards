@@ -34,10 +34,27 @@ export interface ReviewLog {
   state: number // State before review
 }
 
+export interface Conversation {
+  id: string
+  title: string
+  createdAt: Date
+  updatedAt: Date
+}
+
+export interface ChatMessage {
+  id: string
+  conversationId: string
+  role: "user" | "assistant"
+  parts: unknown[] // Store the parts array from AI SDK
+  createdAt: Date
+}
+
 const db = new Dexie("MemoryCardsDB") as Dexie & {
   decks: EntityTable<Deck, "id">
   cards: EntityTable<Card, "id">
   reviews: EntityTable<ReviewLog, "id">
+  conversations: EntityTable<Conversation, "id">
+  chatMessages: EntityTable<ChatMessage, "id">
 }
 
 // Schema definition
@@ -45,6 +62,14 @@ db.version(1).stores({
   decks: "id, createdAt",
   cards: "id, deckId, due, createdAt", // Indexed fields
   reviews: "id, cardId, reviewDate",
+})
+
+db.version(2).stores({
+  decks: "id, createdAt",
+  cards: "id, deckId, due, createdAt",
+  reviews: "id, cardId, reviewDate",
+  conversations: "id, createdAt, updatedAt",
+  chatMessages: "id, conversationId, createdAt",
 })
 
 export { db }
@@ -130,4 +155,57 @@ export async function findDeckByName(name: string) {
     name: deck.name,
     description: deck.description,
   }))
+}
+
+// Chat conversation helpers
+export async function createConversation(title: string = "New Chat") {
+  const id = uuidv4()
+  const now = new Date()
+  await db.conversations.add({
+    id,
+    title,
+    createdAt: now,
+    updatedAt: now,
+  })
+  return id
+}
+
+export async function updateConversationTitle(id: string, title: string) {
+  await db.conversations.update(id, { title, updatedAt: new Date() })
+}
+
+export async function getConversations() {
+  return await db.conversations.orderBy("updatedAt").reverse().toArray()
+}
+
+export async function getConversation(id: string) {
+  return await db.conversations.get(id)
+}
+
+export async function deleteConversation(id: string) {
+  await db.transaction("rw", db.conversations, db.chatMessages, async () => {
+    await db.chatMessages.where({ conversationId: id }).delete()
+    await db.conversations.delete(id)
+  })
+}
+
+export async function saveMessage(
+  conversationId: string,
+  role: "user" | "assistant",
+  parts: unknown[]
+) {
+  const id = uuidv4()
+  await db.chatMessages.add({
+    id,
+    conversationId,
+    role,
+    parts,
+    createdAt: new Date(),
+  })
+  await db.conversations.update(conversationId, { updatedAt: new Date() })
+  return id
+}
+
+export async function getConversationMessages(conversationId: string) {
+  return await db.chatMessages.where({ conversationId }).sortBy("createdAt")
 }
