@@ -1,8 +1,9 @@
 import type { Metadata } from "next"
 import "@radix-ui/themes/styles.css"
 import "./globals.css"
-import { ChatInterface } from "@/components/ChatInterface"
 import { Providers } from "@/components/Providers"
+import { BottomNav } from "@/components/BottomNav"
+import { Box } from "@radix-ui/themes"
 
 export const metadata: Metadata = {
   title: "Memory Cards",
@@ -19,8 +20,8 @@ export default function RootLayout({
     <html lang="en" suppressHydrationWarning>
       <body>
         <Providers>
-          {children}
-          <ChatInterface />
+          <Box pb="9">{children}</Box>
+          <BottomNav />
         </Providers>
       </body>
     </html>

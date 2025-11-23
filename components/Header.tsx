@@ -1,20 +1,28 @@
 "use client"
 
-import { Flex, Heading, Text } from "@radix-ui/themes"
+import { Flex, Text, Box } from "@radix-ui/themes"
 import { ThemeToggle } from "@/components/ThemeToggle"
+import { Layers } from "lucide-react"
+import { ReactNode } from "react"
 
-export function Header() {
+export function Header({ title = "Decks", icon }: { title?: string; icon?: ReactNode }) {
   return (
-    <Flex justify="between" align="start" mb="6">
-      <Flex direction="column" gap="2">
-        <Heading size="8" weight="bold" trim="both">
-          Memory Cards
-        </Heading>
-        <Text size="3" color="gray">
-          Spaced repetition made simple.
-        </Text>
+    <Box
+      p="3"
+      style={{
+        background: "var(--color-background)",
+        borderBottom: "1px solid var(--gray-a5)",
+      }}
+    >
+      <Flex justify="between" align="center">
+        <Flex align="center" gap="2">
+          {icon}
+          <Text weight="medium" size="4">
+            {title}
+          </Text>
+        </Flex>
+        <ThemeToggle />
       </Flex>
-      <ThemeToggle />
-    </Flex>
+    </Box>
   )
 }

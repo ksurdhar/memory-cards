@@ -7,7 +7,7 @@ import { db, Card } from "@/lib/db"
 import { calculateReview } from "@/lib/algo"
 import { Flashcard } from "@/components/Flashcard"
 import { Box, Button, Container, Flex, Heading, IconButton, Text, Badge } from "@radix-ui/themes"
-import { ArrowLeft, CheckCircle } from "lucide-react"
+import { ArrowLeft, CheckCircle, Play } from "lucide-react"
 import Link from "next/link"
 import { v4 as uuidv4 } from "uuid"
 import { useToast } from "@/components/ui/toast"
@@ -23,15 +23,32 @@ export default function StudyPage() {
 
   const [currentCardIndex, setCurrentCardIndex] = useState(0)
   const [sessionCards, setSessionCards] = useState<Card[]>([])
+  const [studyMode, setStudyMode] = useState<"due" | "all" | null>(null)
 
-  useEffect(() => {
-    if (cards) {
-      const dueCards = cards
+  // Get due cards and all cards
+  const dueCards = cards
+    ? cards
         .filter((c) => c.due <= new Date() || !c.due)
         .sort((a, b) => a.due.getTime() - b.due.getTime())
-      setSessionCards(dueCards)
+    : []
+  const allCards = cards ? [...cards].sort((a, b) => a.front.localeCompare(b.front)) : []
+
+  useEffect(() => {
+    // Auto-select mode: if there are due cards, study those; otherwise prompt user
+    if (cards && studyMode === null) {
+      if (dueCards.length > 0) {
+        setStudyMode("due")
+        setSessionCards(dueCards)
+      }
+      // If no due cards, don't auto-select - let user choose
     }
-  }, [cards])
+  }, [cards, dueCards.length, studyMode])
+
+  const startStudyAll = () => {
+    setStudyMode("all")
+    setSessionCards(allCards)
+    setCurrentCardIndex(0)
+  }
 
   const handleResult = async (grade: number) => {
     const card = sessionCards[currentCardIndex]
@@ -88,7 +105,8 @@ export default function StudyPage() {
     )
   }
 
-  if (sessionCards.length === 0) {
+  if (sessionCards.length === 0 && studyMode !== "all") {
+    const hasCards = allCards.length > 0
     return (
       <Flex direction="column" align="center" justify="center" minHeight="100vh" gap="4" p="4">
         <Box
@@ -106,8 +124,14 @@ export default function StudyPage() {
         <Text size="3" color="gray" align="center">
           No cards due for review.
         </Text>
+        {hasCards && (
+          <Button variant="solid" size="3" mt="2" onClick={startStudyAll}>
+            <Play size={16} />
+            Study All {allCards.length} Cards
+          </Button>
+        )}
         <Link href="/">
-          <Button variant="soft" size="3" mt="2">
+          <Button variant="soft" size="3" color="gray">
             <ArrowLeft size={16} />
             Back to Decks
           </Button>
