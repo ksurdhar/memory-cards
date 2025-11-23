@@ -10,13 +10,16 @@ To test the app on your iPhone while running it on your MacBook:
 
 2. **Find your MacBook's Local IP Address:**
    Run this command in your terminal:
+
    ```bash
    ipconfig getifaddr en0
    ```
+
    (It will look something like `192.168.1.x`)
 
 3. **Run the Development Server exposed to the network:**
    By default, Next.js only listens on `localhost`. Run this command to listen on all interfaces:
+
    ```bash
    npm run dev -- -H 0.0.0.0
    ```
