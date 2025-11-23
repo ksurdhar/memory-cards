@@ -415,13 +415,51 @@ export function ChatInterface() {
                   </Flex>
                 )
               })}
-              {isLoading && (
-                <Flex justify="start" px="3" py="2">
-                  <Text size="2" color="gray" className="animate-pulse">
-                    Thinking...
-                  </Text>
-                </Flex>
-              )}
+              {(() => {
+                // Only show "Thinking..." when:
+                // 1. We're loading (submitted or streaming)
+                // 2. The last message is from user OR we don't have assistant content yet
+                // Don't show when we have tool calls in progress or are streaming text
+                if (!isLoading) return null
+
+                const lastMessage = messages[messages.length - 1]
+                if (!lastMessage) return null
+
+                // If last message is from user, show thinking
+                if (lastMessage.role === "user") {
+                  return (
+                    <Flex justify="start" px="3" py="2">
+                      <Text size="2" color="gray" className="animate-pulse">
+                        Thinking...
+                      </Text>
+                    </Flex>
+                  )
+                }
+
+                // If last message is assistant, check if it has any content
+                const hasToolParts = lastMessage.parts.some(
+                  (p) =>
+                    p.type === "tool-listDecks" ||
+                    p.type === "tool-findDeck" ||
+                    p.type === "tool-getCards" ||
+                    p.type === "tool-createDeck" ||
+                    p.type === "tool-addCard"
+                )
+                const hasTextParts = lastMessage.parts.some(
+                  (p) => p.type === "text" && (p as { text: string }).text.length > 0
+                )
+
+                // Don't show thinking if we have tool calls or text streaming
+                if (hasToolParts || hasTextParts) return null
+
+                return (
+                  <Flex justify="start" px="3" py="2">
+                    <Text size="2" color="gray" className="animate-pulse">
+                      Thinking...
+                    </Text>
+                  </Flex>
+                )
+              })()}
             </Flex>
           </ScrollArea>
         </Box>
