@@ -122,7 +122,7 @@ export function DeckList() {
             </Dialog>
 
             {decks.length === 0 ? (
-                <div className="flex h-[200px] flex-col items-center justify-center rounded-lg border border-dashed border-slate-300 bg-slate-50 text-slate-500">
+                <div className="flex h-[200px] flex-col items-center justify-center rounded-lg border border-dashed border-muted-foreground/25 bg-muted/50 text-muted-foreground">
                     <p>No decks yet. Create one to start learning!</p>
                 </div>
             ) : (
@@ -130,11 +130,11 @@ export function DeckList() {
                     {decks.map((deck) => (
                         <div
                             key={deck.id}
-                            className="group relative flex flex-col justify-between rounded-lg border border-slate-200 bg-white p-6 shadow-sm transition-all hover:shadow-md"
+                            className="group relative flex flex-col justify-between rounded-lg border border-border bg-card p-6 shadow-sm transition-all hover:shadow-md"
                         >
                             <div>
-                                <h3 className="font-semibold text-lg">{deck.name}</h3>
-                                <p className="text-sm text-slate-500">
+                                <h3 className="font-semibold text-lg text-card-foreground">{deck.name}</h3>
+                                <p className="text-sm text-muted-foreground">
                                     Created {deck.createdAt.toLocaleDateString()}
                                 </p>
                             </div>
@@ -155,7 +155,7 @@ export function DeckList() {
                                 <Button
                                     variant="ghost"
                                     size="icon"
-                                    className="text-slate-400 hover:text-red-500"
+                                    className="text-muted-foreground hover:text-destructive"
                                     onClick={() => deleteDeck(deck.id)}
                                 >
                                     <Trash2 className="h-4 w-4" />

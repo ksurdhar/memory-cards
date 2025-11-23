@@ -45,20 +45,20 @@ export function Flashcard({ card, onResult }: FlashcardProps) {
             >
                 <motion.div
                     className={cn(
-                        "h-full w-full rounded-xl border border-slate-200 bg-white p-8 shadow-xl flex flex-col items-center justify-center text-center transition-all duration-500 transform-style-3d",
+                        "h-full w-full rounded-xl border border-border bg-card p-8 shadow-xl flex flex-col items-center justify-center text-center transition-all duration-500 transform-style-3d",
                         isFlipped ? "rotate-y-180" : ""
                     )}
                     style={{ backgroundColor: bg as any }} // Type cast for motion value
                 >
                     {/* Front */}
                     <div className="absolute backface-hidden flex flex-col items-center justify-center inset-0 p-8">
-                        <h3 className="text-2xl font-bold text-slate-900">{card.front}</h3>
-                        <p className="mt-4 text-sm text-slate-400">Tap to flip</p>
+                        <h3 className="text-2xl font-bold text-card-foreground">{card.front}</h3>
+                        <p className="mt-4 text-sm text-muted-foreground">Tap to flip</p>
                     </div>
 
                     {/* Back */}
-                    <div className="absolute backface-hidden rotate-y-180 flex flex-col items-center justify-center inset-0 p-8 bg-slate-50 rounded-xl">
-                        <h3 className="text-2xl font-bold text-slate-900">{card.back}</h3>
+                    <div className="absolute backface-hidden rotate-y-180 flex flex-col items-center justify-center inset-0 p-8 bg-muted rounded-xl">
+                        <h3 className="text-2xl font-bold text-card-foreground">{card.back}</h3>
                     </div>
                 </motion.div>
             </motion.div>
