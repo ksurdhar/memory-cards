@@ -17,13 +17,27 @@ import {
   Callout,
 } from "@radix-ui/themes"
 import { Send, Settings, Sparkles, WifiOff } from "lucide-react"
+import ReactMarkdown from "react-markdown"
 import { createDeck, createCard, listAllDecks, getCardsByDeck, findDeckByName } from "@/lib/db"
 import { useOnlineStatus } from "@/lib/hooks"
 
 export function ChatInterface() {
   const [provider, setProvider] = useState("openai")
   const [input, setInput] = useState("")
+  const [expandedToolCalls, setExpandedToolCalls] = useState<Set<string>>(new Set())
   const isOnline = useOnlineStatus()
+
+  const toggleToolCall = (toolCallId: string) => {
+    setExpandedToolCalls((prev) => {
+      const next = new Set(prev)
+      if (next.has(toolCallId)) {
+        next.delete(toolCallId)
+      } else {
+        next.add(toolCallId)
+      }
+      return next
+    })
+  }
 
   const { messages, status, sendMessage, addToolOutput } = useChat({
     transport: new DefaultChatTransport({
@@ -165,82 +179,137 @@ export function ChatInterface() {
                 </Text>
               </Flex>
             )}
-            {messages.map((m) => (
-              <Flex key={m.id} justify={m.role === "user" ? "end" : "start"}>
-                <Box
-                  px="3"
-                  py="2"
-                  style={{
-                    maxWidth: "85%",
-                    borderRadius: "var(--radius-3)",
-                    background: m.role === "user" ? "var(--accent-9)" : "var(--gray-a3)",
-                    color: m.role === "user" ? "white" : "var(--gray-12)",
-                  }}
-                >
-                  {m.parts.map((part, index) => {
-                    if (part.type === "text") {
-                      return (
-                        <Text key={index} size="2">
-                          {part.text}
-                        </Text>
-                      )
-                    }
-                    if (
-                      part.type === "tool-listDecks" ||
-                      part.type === "tool-findDeck" ||
-                      part.type === "tool-getCards" ||
-                      part.type === "tool-createDeck" ||
-                      part.type === "tool-addCard"
-                    ) {
-                      const toolName = part.type.replace("tool-", "")
-                      const isDone = part.state === "output-available"
-                      const toolLabels: Record<string, string> = {
-                        listDecks: "Listing decks...",
-                        findDeck: "Finding deck...",
-                        getCards: "Getting cards...",
-                        createDeck: "Creating deck...",
-                        addCard: "Adding card...",
-                      }
-                      return (
-                        <Flex
-                          key={index}
-                          mt="2"
-                          pt="2"
-                          align="center"
-                          gap="1"
-                          style={{
-                            borderTop: "1px solid var(--gray-a5)",
-                            opacity: 0.8,
-                          }}
-                        >
-                          <Text size="1">{toolLabels[toolName] || `${toolName}...`}</Text>
-                          {isDone && (
-                            <Text size="1" color="green">
-                              Done
+            {messages.map((m) => {
+              const toolLabelsInProgress: Record<string, string> = {
+                listDecks: "Listing decks...",
+                findDeck: "Finding deck...",
+                getCards: "Getting cards...",
+                createDeck: "Creating deck...",
+                addCard: "Adding card...",
+              }
+              const toolLabelsComplete: Record<string, string> = {
+                listDecks: "Listed decks",
+                findDeck: "Found deck",
+                getCards: "Got cards",
+                createDeck: "Created deck",
+                addCard: "Added card",
+              }
+              const toolParts = m.parts.filter(
+                (p): p is typeof p & { state: string } =>
+                  p.type === "tool-listDecks" ||
+                  p.type === "tool-findDeck" ||
+                  p.type === "tool-getCards" ||
+                  p.type === "tool-createDeck" ||
+                  p.type === "tool-addCard"
+              )
+              const textParts = m.parts.filter(
+                (p): p is typeof p & { text: string } => p.type === "text"
+              )
+
+              return (
+                <Flex key={m.id} direction="column" gap="2">
+                  {/* Tool calls as separate row */}
+                  {toolParts.length > 0 && (
+                    <Flex direction="column" gap="1" px="3" py="2">
+                      {toolParts.map((part, index) => {
+                        const toolName = part.type.replace("tool-", "")
+                        const isDone = part.state === "output-available"
+                        const label = isDone
+                          ? toolLabelsComplete[toolName]
+                          : toolLabelsInProgress[toolName] || `${toolName}...`
+                        const toolCallId = `${m.id}-${index}`
+                        const isExpanded = expandedToolCalls.has(toolCallId)
+                        const output =
+                          isDone && "output" in part ? (part as { output: unknown }).output : null
+
+                        return (
+                          <Flex key={index} direction="column" gap="1">
+                            <Flex
+                              align="center"
+                              gap="1"
+                              onClick={() => isDone && toggleToolCall(toolCallId)}
+                              style={{ cursor: isDone ? "pointer" : "default" }}
+                            >
+                              <Text
+                                size="2"
+                                color="gray"
+                                className={!isDone ? "animate-pulse" : ""}
+                              >
+                                {label}
+                              </Text>
+                              {isDone && (
+                                <Text size="2" color="green">
+                                  ✓
+                                </Text>
+                              )}
+                            </Flex>
+                            {isDone && isExpanded && output !== null ? (
+                              <Box
+                                px="2"
+                                py="1"
+                                style={{
+                                  background: "var(--gray-a2)",
+                                  borderRadius: "var(--radius-2)",
+                                  fontSize: "var(--font-size-1)",
+                                  maxHeight: "150px",
+                                  overflow: "auto",
+                                }}
+                              >
+                                <pre
+                                  style={{
+                                    margin: 0,
+                                    whiteSpace: "pre-wrap",
+                                    wordBreak: "break-word",
+                                  }}
+                                >
+                                  {JSON.stringify(output, null, 2)}
+                                </pre>
+                              </Box>
+                            ) : null}
+                          </Flex>
+                        )
+                      })}
+                    </Flex>
+                  )}
+                  {/* Text content as message bubble */}
+                  {textParts.length > 0 && (
+                    <Flex justify={m.role === "user" ? "end" : "start"}>
+                      <Box
+                        px="3"
+                        py="2"
+                        style={{
+                          maxWidth: "85%",
+                          borderRadius: "var(--radius-3)",
+                          background: m.role === "user" ? "var(--accent-9)" : "var(--gray-a3)",
+                          color: m.role === "user" ? "white" : "var(--gray-12)",
+                        }}
+                      >
+                        {textParts.map((part, index) =>
+                          m.role === "assistant" ? (
+                            <Box
+                              key={index}
+                              className="chat-markdown"
+                              style={{ fontSize: "var(--font-size-2)" }}
+                            >
+                              <ReactMarkdown>{part.text}</ReactMarkdown>
+                            </Box>
+                          ) : (
+                            <Text key={index} size="2">
+                              {part.text}
                             </Text>
-                          )}
-                        </Flex>
-                      )
-                    }
-                    return null
-                  })}
-                </Box>
-              </Flex>
-            ))}
+                          )
+                        )}
+                      </Box>
+                    </Flex>
+                  )}
+                </Flex>
+              )
+            })}
             {isLoading && (
-              <Flex justify="start">
-                <Box
-                  px="3"
-                  py="2"
-                  style={{
-                    borderRadius: "var(--radius-3)",
-                    background: "var(--gray-a3)",
-                  }}
-                >
-                  <Text size="2" color="gray">
-                    Thinking...
-                  </Text>
-                </Box>
+              <Flex justify="start" px="3" py="2">
+                <Text size="2" color="gray" className="animate-pulse">
+                  Thinking...
+                </Text>
               </Flex>
             )}
           </Flex>
