@@ -1,170 +1,236 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { useLiveQuery } from "dexie-react-hooks"
 import { db, createDeck, deleteDeck, createCard } from "@/lib/db"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
 import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-    DialogTrigger,
-} from "@/components/ui/dialog"
-import { Plus, Trash2, Play, FilePlus } from "lucide-react"
+  Box,
+  Button,
+  Card,
+  Dialog,
+  Flex,
+  Grid,
+  Heading,
+  IconButton,
+  Text,
+  TextField,
+} from "@radix-ui/themes"
+import { Plus, Trash2, Play } from "lucide-react"
 import Link from "next/link"
 
 export function DeckList() {
-    const decks = useLiveQuery(() => db.decks.toArray())
-    const [newDeckName, setNewDeckName] = useState("")
-    const [isCreateDeckOpen, setIsCreateDeckOpen] = useState(false)
+  const decks = useLiveQuery(() => db.decks.toArray())
+  const [newDeckName, setNewDeckName] = useState("")
+  const [isCreateDeckOpen, setIsCreateDeckOpen] = useState(false)
 
-    // Add Card State
-    const [selectedDeckId, setSelectedDeckId] = useState<string | null>(null)
-    const [cardFront, setCardFront] = useState("")
-    const [cardBack, setCardBack] = useState("")
-    const [isAddCardOpen, setIsAddCardOpen] = useState(false)
+  // Add Card State
+  const [selectedDeckId, setSelectedDeckId] = useState<string | null>(null)
+  const [cardFront, setCardFront] = useState("")
+  const [cardBack, setCardBack] = useState("")
+  const [isAddCardOpen, setIsAddCardOpen] = useState(false)
 
-    const handleCreateDeck = async () => {
-        if (!newDeckName.trim()) return
-        await createDeck(newDeckName, "")
-        setNewDeckName("")
-        setIsCreateDeckOpen(false)
+  // Seed Data
+  useEffect(() => {
+    const seedData = async () => {
+      const count = await db.decks.count()
+      if (count === 0) {
+        const deckId = await createDeck("Japanese Basics", "Essential vocabulary for beginners")
+        const cards = [
+          { front: "こんにちは (Konnichiwa)", back: "Hello" },
+          { front: "ありがとう (Arigatou)", back: "Thank you" },
+          { front: "さようなら (Sayounara)", back: "Goodbye" },
+          { front: "はい (Hai)", back: "Yes" },
+          { front: "いいえ (Iie)", back: "No" },
+          { front: "猫 (Neko)", back: "Cat" },
+          { front: "犬 (Inu)", back: "Dog" },
+          { front: "水 (Mizu)", back: "Water" },
+          { front: "食べる (Taberu)", back: "To eat" },
+          { front: "本 (Hon)", back: "Book" },
+        ]
+        for (const card of cards) {
+          await createCard(deckId, card.front, card.back)
+        }
+      }
     }
+    seedData()
+  }, [])
 
-    const handleAddCard = async () => {
-        if (!selectedDeckId || !cardFront.trim() || !cardBack.trim()) return
-        await createCard(selectedDeckId, cardFront, cardBack)
-        setCardFront("")
-        setCardBack("")
-        setIsAddCardOpen(false)
-        setSelectedDeckId(null)
-    }
+  const handleCreateDeck = async () => {
+    if (!newDeckName.trim()) return
+    await createDeck(newDeckName, "")
+    setNewDeckName("")
+    setIsCreateDeckOpen(false)
+  }
 
-    const openAddCardDialog = (deckId: string) => {
-        setSelectedDeckId(deckId)
-        setIsAddCardOpen(true)
-    }
+  const handleAddCard = async () => {
+    if (!selectedDeckId || !cardFront.trim() || !cardBack.trim()) return
+    await createCard(selectedDeckId, cardFront, cardBack)
+    setCardFront("")
+    setCardBack("")
+    setIsAddCardOpen(false)
+    setSelectedDeckId(null)
+  }
 
-    if (!decks) return <div>Loading...</div>
+  const openAddCardDialog = (deckId: string) => {
+    setSelectedDeckId(deckId)
+    setIsAddCardOpen(true)
+  }
 
+  if (!decks) {
     return (
-        <div className="space-y-4">
-            <div className="flex items-center justify-between">
-                <h2 className="text-2xl font-bold tracking-tight">My Decks</h2>
-                <Dialog open={isCreateDeckOpen} onOpenChange={setIsCreateDeckOpen}>
-                    <DialogTrigger asChild>
-                        <Button>
-                            <Plus className="mr-2 h-4 w-4" /> New Deck
-                        </Button>
-                    </DialogTrigger>
-                    <DialogContent>
-                        <DialogHeader>
-                            <DialogTitle>Create New Deck</DialogTitle>
-                            <DialogDescription>
-                                Give your deck a name to get started.
-                            </DialogDescription>
-                        </DialogHeader>
-                        <div className="py-4">
-                            <Input
-                                placeholder="Deck Name (e.g., Japanese Vocab)"
-                                value={newDeckName}
-                                onChange={(e) => setNewDeckName(e.target.value)}
-                                onKeyDown={(e) => {
-                                    if (e.key === "Enter") handleCreateDeck()
-                                }}
-                            />
-                        </div>
-                        <DialogFooter>
-                            <Button onClick={handleCreateDeck}>Create Deck</Button>
-                        </DialogFooter>
-                    </DialogContent>
-                </Dialog>
-            </div>
-
-            {/* Add Card Dialog */}
-            <Dialog open={isAddCardOpen} onOpenChange={setIsAddCardOpen}>
-                <DialogContent>
-                    <DialogHeader>
-                        <DialogTitle>Add New Card</DialogTitle>
-                        <DialogDescription>
-                            Create a new flashcard for your deck.
-                        </DialogDescription>
-                    </DialogHeader>
-                    <div className="space-y-4 py-4">
-                        <div className="space-y-2">
-                            <label className="text-sm font-medium">Front</label>
-                            <Input
-                                placeholder="Question or Term"
-                                value={cardFront}
-                                onChange={(e) => setCardFront(e.target.value)}
-                            />
-                        </div>
-                        <div className="space-y-2">
-                            <label className="text-sm font-medium">Back</label>
-                            <Input
-                                placeholder="Answer or Definition"
-                                value={cardBack}
-                                onChange={(e) => setCardBack(e.target.value)}
-                                onKeyDown={(e) => {
-                                    if (e.key === "Enter") handleAddCard()
-                                }}
-                            />
-                        </div>
-                    </div>
-                    <DialogFooter>
-                        <Button onClick={handleAddCard}>Add Card</Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
-
-            {decks.length === 0 ? (
-                <div className="flex h-[200px] flex-col items-center justify-center rounded-lg border border-dashed border-muted-foreground/25 bg-muted/50 text-muted-foreground">
-                    <p>No decks yet. Create one to start learning!</p>
-                </div>
-            ) : (
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                    {decks.map((deck) => (
-                        <div
-                            key={deck.id}
-                            className="group relative flex flex-col justify-between rounded-lg border border-border bg-card p-6 shadow-sm transition-all hover:shadow-md"
-                        >
-                            <div>
-                                <h3 className="font-semibold text-lg text-card-foreground">{deck.name}</h3>
-                                <p className="text-sm text-muted-foreground">
-                                    Created {deck.createdAt.toLocaleDateString()}
-                                </p>
-                            </div>
-                            <div className="mt-4 flex items-center gap-2">
-                                <Link href={`/deck/${deck.id}`} className="flex-1">
-                                    <Button className="w-full" variant="default">
-                                        <Play className="mr-2 h-4 w-4" /> Study
-                                    </Button>
-                                </Link>
-                                <Button
-                                    variant="outline"
-                                    size="icon"
-                                    onClick={() => openAddCardDialog(deck.id)}
-                                    title="Add Card"
-                                >
-                                    <Plus className="h-4 w-4" />
-                                </Button>
-                                <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    className="text-muted-foreground hover:text-destructive"
-                                    onClick={() => deleteDeck(deck.id)}
-                                >
-                                    <Trash2 className="h-4 w-4" />
-                                </Button>
-                            </div>
-                        </div>
-                    ))}
-                </div>
-            )}
-        </div>
+      <Flex align="center" justify="center" py="9">
+        <Text color="gray">Loading...</Text>
+      </Flex>
     )
+  }
+
+  return (
+    <Flex direction="column" gap="4">
+      {/* Header with Create Button */}
+      <Flex align="center" justify="between">
+        <Heading size="5" weight="medium">
+          My Decks
+        </Heading>
+        <Dialog.Root open={isCreateDeckOpen} onOpenChange={setIsCreateDeckOpen}>
+          <Dialog.Trigger>
+            <Button size="2" variant="solid">
+              <Plus size={16} />
+              New Deck
+            </Button>
+          </Dialog.Trigger>
+          <Dialog.Content maxWidth="400px">
+            <Dialog.Title>Create New Deck</Dialog.Title>
+            <Dialog.Description size="2" color="gray" mb="4">
+              Give your deck a name to get started.
+            </Dialog.Description>
+            <TextField.Root
+              placeholder="Deck Name (e.g., Japanese Vocab)"
+              value={newDeckName}
+              onChange={(e) => setNewDeckName(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") handleCreateDeck()
+              }}
+              size="3"
+            />
+            <Flex gap="3" mt="4" justify="end">
+              <Dialog.Close>
+                <Button variant="soft" color="gray">
+                  Cancel
+                </Button>
+              </Dialog.Close>
+              <Button onClick={handleCreateDeck}>Create Deck</Button>
+            </Flex>
+          </Dialog.Content>
+        </Dialog.Root>
+      </Flex>
+
+      {/* Add Card Dialog */}
+      <Dialog.Root open={isAddCardOpen} onOpenChange={setIsAddCardOpen}>
+        <Dialog.Content maxWidth="450px">
+          <Dialog.Title>Add New Card</Dialog.Title>
+          <Dialog.Description size="2" color="gray" mb="4">
+            Create a new flashcard for your deck.
+          </Dialog.Description>
+          <Flex direction="column" gap="4">
+            <Box>
+              <Text as="label" size="2" weight="medium" mb="1">
+                Front
+              </Text>
+              <TextField.Root
+                placeholder="Question or Term"
+                value={cardFront}
+                onChange={(e) => setCardFront(e.target.value)}
+                size="3"
+                mt="1"
+              />
+            </Box>
+            <Box>
+              <Text as="label" size="2" weight="medium" mb="1">
+                Back
+              </Text>
+              <TextField.Root
+                placeholder="Answer or Definition"
+                value={cardBack}
+                onChange={(e) => setCardBack(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") handleAddCard()
+                }}
+                size="3"
+                mt="1"
+              />
+            </Box>
+          </Flex>
+          <Flex gap="3" mt="4" justify="end">
+            <Dialog.Close>
+              <Button variant="soft" color="gray">
+                Cancel
+              </Button>
+            </Dialog.Close>
+            <Button onClick={handleAddCard}>Add Card</Button>
+          </Flex>
+        </Dialog.Content>
+      </Dialog.Root>
+
+      {/* Empty State */}
+      {decks.length === 0 ? (
+        <Card size="3">
+          <Flex direction="column" align="center" justify="center" py="9" gap="2">
+            <Text size="3" color="gray" align="center">
+              No decks yet. Create one to start learning!
+            </Text>
+            <Button variant="soft" mt="2" onClick={() => setIsCreateDeckOpen(true)}>
+              <Plus size={16} />
+              Create your first deck
+            </Button>
+          </Flex>
+        </Card>
+      ) : (
+        /* Deck Grid */
+        <Grid columns={{ initial: "1", sm: "2" }} gap="4">
+          {decks.map((deck) => (
+            <Card key={deck.id} size="3">
+              <Flex direction="column" gap="3">
+                <Box>
+                  <Heading size="4" mb="1">
+                    {deck.name}
+                  </Heading>
+                  <Text size="2" color="gray">
+                    Created {deck.createdAt.toLocaleDateString()}
+                  </Text>
+                </Box>
+                <Flex gap="2" mt="2" align="center">
+                  <Box flexGrow="1">
+                    <Link href={`/deck/${deck.id}`} style={{ width: "100%", display: "block" }}>
+                      <Button variant="solid" size="2" style={{ width: "100%" }}>
+                        <Play size={16} />
+                        Study
+                      </Button>
+                    </Link>
+                  </Box>
+                  <IconButton
+                    variant="soft"
+                    color="gray"
+                    size="2"
+                    onClick={() => openAddCardDialog(deck.id)}
+                    title="Add Card"
+                  >
+                    <Plus size={16} />
+                  </IconButton>
+                  <IconButton
+                    variant="ghost"
+                    color="red"
+                    size="2"
+                    onClick={() => deleteDeck(deck.id)}
+                    title="Delete Deck"
+                  >
+                    <Trash2 size={16} />
+                  </IconButton>
+                </Flex>
+              </Flex>
+            </Card>
+          ))}
+        </Grid>
+      )}
+    </Flex>
+  )
 }

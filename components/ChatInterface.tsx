@@ -1,139 +1,233 @@
 // @ts-nocheck
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState } from "react"
 import { useChat } from "@ai-sdk/react"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { MessageCircle, X, Send, Settings } from "lucide-react"
-import { createDeck, createCard } from "@/lib/db"
-import { cn } from "@/lib/utils"
 import {
+  Box,
+  Button,
+  Card,
   Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog"
+  Flex,
+  IconButton,
+  ScrollArea,
+  Select,
+  Text,
+  TextField,
+} from "@radix-ui/themes"
+import { MessageCircle, X, Send, Settings, Sparkles } from "lucide-react"
+import { createDeck, createCard } from "@/lib/db"
 
 export function ChatInterface() {
   const [isOpen, setIsOpen] = useState(false)
   const [provider, setProvider] = useState("openai")
 
-  const { messages, input, handleInputChange, handleSubmit, addToolResult } = useChat({
+  const { messages, input, handleInputChange, handleSubmit, addToolResult, isLoading } = useChat({
     api: "/api/chat",
     body: { provider },
-    maxSteps: 5, // Allow multi-step for tools
+    maxSteps: 5,
     async onToolCall({ toolCall }) {
-      if (toolCall.toolName === 'createDeck') {
-        const { name, description } = toolCall.args as any;
-        const id = await createDeck(name, description);
+      if (toolCall.toolName === "createDeck") {
+        const { name, description } = toolCall.args as any
+        const id = await createDeck(name, description)
         addToolResult({
           toolCallId: toolCall.toolCallId,
-          result: { id, message: `Deck '${name}' created successfully.` }
-        });
+          result: { id, message: `Deck '${name}' created successfully.` },
+        })
       }
-      if (toolCall.toolName === 'addCard') {
-        const { deckId, front, back } = toolCall.args as any;
-        const id = await createCard(deckId, front, back);
+      if (toolCall.toolName === "addCard") {
+        const { deckId, front, back } = toolCall.args as any
+        const id = await createCard(deckId, front, back)
         addToolResult({
           toolCallId: toolCall.toolCallId,
-          result: { id, message: "Card added successfully." }
-        });
+          result: { id, message: "Card added successfully." },
+        })
       }
     },
   })
 
   return (
     <>
-      {/* Floating Button */}
-      <Button
-        className="fixed bottom-4 right-4 h-14 w-14 rounded-full shadow-lg z-50"
-        onClick={() => setIsOpen(!isOpen)}
-      >
-        {isOpen ? <X /> : <MessageCircle />}
-      </Button>
+      {/* Floating Action Button */}
+      <Box position="fixed" bottom="4" right="4" style={{ zIndex: 50 }}>
+        <IconButton
+          size="4"
+          radius="full"
+          variant="solid"
+          onClick={() => setIsOpen(!isOpen)}
+          style={{
+            width: 56,
+            height: 56,
+            boxShadow: "0 4px 14px 0 rgba(0, 0, 0, 0.25)",
+          }}
+        >
+          {isOpen ? <X size={24} /> : <MessageCircle size={24} />}
+        </IconButton>
+      </Box>
 
       {/* Chat Window */}
       {isOpen && (
-        <div className="fixed bottom-20 right-4 w-[90vw] max-w-[400px] h-[600px] max-h-[80vh] bg-white rounded-xl border border-slate-200 shadow-2xl flex flex-col z-50 overflow-hidden">
+        <Card
+          size="1"
+          style={{
+            position: "fixed",
+            bottom: 80,
+            right: 16,
+            width: "min(90vw, 400px)",
+            height: "min(80vh, 600px)",
+            zIndex: 50,
+            display: "flex",
+            flexDirection: "column",
+            boxShadow: "0 25px 50px -12px rgba(0, 0, 0, 0.25)",
+          }}
+        >
           {/* Header */}
-          <div className="flex items-center justify-between p-4 border-b border-slate-100 bg-slate-50">
-            <h3 className="font-semibold">AI Assistant</h3>
-            <Dialog>
-              <DialogTrigger asChild>
-                <Button variant="ghost" size="icon" className="h-8 w-8">
-                  <Settings className="h-4 w-4" />
-                </Button>
-              </DialogTrigger>
-              <DialogContent>
-                <DialogHeader>
-                  <DialogTitle>Settings</DialogTitle>
-                </DialogHeader>
-                <div className="py-4">
-                  <label className="text-sm font-medium mb-2 block">AI Provider</label>
-                  <select
-                    className="w-full p-2 border rounded-md"
-                    value={provider}
-                    onChange={(e) => setProvider(e.target.value)}
-                  >
-                    <option value="openai">OpenAI (GPT-4o)</option>
-                    <option value="anthropic">Anthropic (Claude 3.5 Sonnet)</option>
-                  </select>
-                </div>
-              </DialogContent>
-            </Dialog>
-          </div>
+          <Flex
+            align="center"
+            justify="between"
+            p="3"
+            style={{
+              borderBottom: "1px solid var(--gray-a5)",
+              background: "var(--gray-a2)",
+            }}
+          >
+            <Flex align="center" gap="2">
+              <Sparkles size={18} style={{ color: "var(--accent-9)" }} />
+              <Text weight="medium" size="3">
+                AI Assistant
+              </Text>
+            </Flex>
+            <Dialog.Root>
+              <Dialog.Trigger>
+                <IconButton variant="ghost" size="2">
+                  <Settings size={16} />
+                </IconButton>
+              </Dialog.Trigger>
+              <Dialog.Content maxWidth="350px">
+                <Dialog.Title>Settings</Dialog.Title>
+                <Dialog.Description size="2" color="gray" mb="4">
+                  Configure your AI assistant preferences.
+                </Dialog.Description>
+                <Flex direction="column" gap="2">
+                  <Text as="label" size="2" weight="medium">
+                    AI Provider
+                  </Text>
+                  <Select.Root value={provider} onValueChange={setProvider}>
+                    <Select.Trigger />
+                    <Select.Content>
+                      <Select.Item value="openai">OpenAI (GPT-4o)</Select.Item>
+                      <Select.Item value="anthropic">Anthropic (Claude 3.5 Sonnet)</Select.Item>
+                    </Select.Content>
+                  </Select.Root>
+                </Flex>
+                <Flex gap="3" mt="4" justify="end">
+                  <Dialog.Close>
+                    <Button variant="soft">Done</Button>
+                  </Dialog.Close>
+                </Flex>
+              </Dialog.Content>
+            </Dialog.Root>
+          </Flex>
 
           {/* Messages */}
-          <div className="flex-1 overflow-y-auto p-4 space-y-4">
-            {messages.map((m) => (
-              <div
-                key={m.id}
-                className={cn(
-                  "flex w-full",
-                  m.role === "user" ? "justify-end" : "justify-start"
+          <Box flexGrow="1" style={{ overflow: "hidden" }}>
+            <ScrollArea type="auto" scrollbars="vertical" style={{ height: "100%" }}>
+              <Flex direction="column" gap="3" p="3">
+                {messages.length === 0 && (
+                  <Flex direction="column" align="center" justify="center" py="9" gap="2">
+                    <Sparkles size={32} style={{ color: "var(--gray-8)" }} />
+                    <Text size="2" color="gray" align="center">
+                      Ask me to create decks or add flashcards!
+                    </Text>
+                    <Text size="1" color="gray" align="center">
+                      Try: "Create a deck about French vocabulary"
+                    </Text>
+                  </Flex>
                 )}
-              >
-                <div
-                  className={cn(
-                    "max-w-[80%] rounded-lg px-4 py-2 text-sm",
-                    m.role === "user"
-                      ? "bg-slate-900 text-white"
-                      : "bg-slate-100 text-slate-900"
-                  )}
-                >
-                  {m.content}
-                  {/* Render tool invocations if any (optional, usually hidden or styled) */}
-                  {m.toolInvocations?.map((toolInvocation) => (
-                    <div key={toolInvocation.toolCallId} className="mt-2 text-xs opacity-70 border-t border-slate-200 pt-1">
-                      {toolInvocation.toolName === 'createDeck' && "Creating deck..."}
-                      {toolInvocation.toolName === 'addCard' && "Adding card..."}
-                      {'result' in toolInvocation && (
-                        <span className="text-green-600 ml-1">Done</span>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
+                {messages.map((m) => (
+                  <Flex key={m.id} justify={m.role === "user" ? "end" : "start"}>
+                    <Box
+                      px="3"
+                      py="2"
+                      style={{
+                        maxWidth: "85%",
+                        borderRadius: "var(--radius-3)",
+                        background: m.role === "user" ? "var(--accent-9)" : "var(--gray-a3)",
+                        color: m.role === "user" ? "white" : "var(--gray-12)",
+                      }}
+                    >
+                      <Text size="2">{m.content}</Text>
+                      {m.toolInvocations?.map((toolInvocation) => (
+                        <Flex
+                          key={toolInvocation.toolCallId}
+                          mt="2"
+                          pt="2"
+                          align="center"
+                          gap="1"
+                          style={{
+                            borderTop: "1px solid var(--gray-a5)",
+                            opacity: 0.8,
+                          }}
+                        >
+                          <Text size="1">
+                            {toolInvocation.toolName === "createDeck" && "Creating deck..."}
+                            {toolInvocation.toolName === "addCard" && "Adding card..."}
+                          </Text>
+                          {"result" in toolInvocation && (
+                            <Text size="1" color="green">
+                              Done
+                            </Text>
+                          )}
+                        </Flex>
+                      ))}
+                    </Box>
+                  </Flex>
+                ))}
+                {isLoading && (
+                  <Flex justify="start">
+                    <Box
+                      px="3"
+                      py="2"
+                      style={{
+                        borderRadius: "var(--radius-3)",
+                        background: "var(--gray-a3)",
+                      }}
+                    >
+                      <Text size="2" color="gray">
+                        Thinking...
+                      </Text>
+                    </Box>
+                  </Flex>
+                )}
+              </Flex>
+            </ScrollArea>
+          </Box>
 
           {/* Input */}
-          <form onSubmit={handleSubmit} className="p-4 border-t border-slate-100 bg-white">
-            <div className="flex gap-2">
-              <Input
-                value={input}
-                onChange={handleInputChange}
-                placeholder="Create a deck about..."
-                className="flex-1"
-              />
-              <Button type="submit" size="icon">
-                <Send className="h-4 w-4" />
-              </Button>
-            </div>
-          </form>
-        </div>
+          <Box
+            p="3"
+            style={{
+              borderTop: "1px solid var(--gray-a5)",
+              background: "var(--color-background)",
+            }}
+          >
+            <form onSubmit={handleSubmit}>
+              <Flex gap="2">
+                <Box flexGrow="1">
+                  <TextField.Root
+                    value={input}
+                    onChange={handleInputChange}
+                    placeholder="Create a deck about..."
+                    size="2"
+                  />
+                </Box>
+                <IconButton type="submit" size="2" disabled={isLoading}>
+                  <Send size={16} />
+                </IconButton>
+              </Flex>
+            </form>
+          </Box>
+        </Card>
       )}
     </>
   )

@@ -1,15 +1,14 @@
-import { DeckList } from "@/components/DeckList";
+import { DeckList } from "@/components/DeckList"
+import { Header } from "@/components/Header"
+import { Box, Container } from "@radix-ui/themes"
 
 export default function Home() {
   return (
-    <main className="container mx-auto max-w-md p-4 min-h-screen pb-20">
-      <header className="mb-8 mt-4">
-        <h1 className="text-3xl font-extrabold tracking-tight text-slate-900">
-          Memory Cards
-        </h1>
-        <p className="text-slate-500">Spaced repetition made simple.</p>
-      </header>
-      <DeckList />
-    </main>
-  );
+    <Box minHeight="100vh" pb="9">
+      <Container size="2" px="4" py="6">
+        <Header />
+        <DeckList />
+      </Container>
+    </Box>
+  )
 }
