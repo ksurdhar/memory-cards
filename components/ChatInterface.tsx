@@ -16,7 +16,7 @@ import {
   TextField,
   Callout,
 } from "@radix-ui/themes"
-import { Send, Settings, Sparkles, WifiOff, History } from "lucide-react"
+import { Send, Settings, Sparkles, WifiOff, Menu } from "lucide-react"
 import ReactMarkdown from "react-markdown"
 import {
   createDeck,
@@ -31,7 +31,8 @@ import {
   getConversations,
 } from "@/lib/db"
 import { useOnlineStatus } from "@/lib/hooks"
-import { ChatHistoryDrawer } from "./ChatHistoryDrawer"
+import { NavigationDrawer } from "./NavigationDrawer"
+import { Header } from "./Header"
 
 export function ChatInterface() {
   const [provider, setProvider] = useState("openai")
@@ -208,14 +209,14 @@ export function ChatInterface() {
 
   return (
     <>
-      <ChatHistoryDrawer
+      <NavigationDrawer
         isOpen={isDrawerOpen}
         onClose={() => setIsDrawerOpen(false)}
         currentConversationId={conversationId}
         onSelectConversation={handleSelectConversation}
         onNewChat={handleNewChat}
       />
-      <Flex direction="column" style={{ height: "calc(100vh - 60px)" }}>
+      <Flex direction="column" style={{ height: "100vh" }}>
         {/* Header */}
         <Flex
           align="center"
@@ -228,7 +229,7 @@ export function ChatInterface() {
         >
           <Flex align="center" gap="2">
             <IconButton variant="ghost" size="2" onClick={() => setIsDrawerOpen(true)}>
-              <History size={18} />
+              <Menu size={20} />
             </IconButton>
             <Sparkles size={20} style={{ color: "var(--accent-9)" }} />
             <Text weight="medium" size="4">
@@ -242,7 +243,7 @@ export function ChatInterface() {
               </IconButton>
             </Dialog.Trigger>
             <Dialog.Content maxWidth="350px">
-              <Dialog.Title>Settings</Dialog.Title>
+              <Dialog.Title>AI Provider</Dialog.Title>
               <Dialog.Description size="2" color="gray" mb="4">
                 Configure your AI assistant preferences.
               </Dialog.Description>

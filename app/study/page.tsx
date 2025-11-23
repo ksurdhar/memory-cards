@@ -1,24 +1,23 @@
+"use client"
+
+import { useState } from "react"
 import { Text, Flex, Button, Box, Heading } from "@radix-ui/themes"
 import { Play, BookOpen } from "lucide-react"
 import Link from "next/link"
+import { Header } from "@/components/Header"
+import { NavigationDrawer } from "@/components/NavigationDrawer"
 
 export default function StudyPage() {
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false)
+
   return (
     <Box>
-      <Box
-        p="3"
-        style={{
-          background: "var(--color-background)",
-          borderBottom: "1px solid var(--gray-a5)",
-        }}
-      >
-        <Flex align="center" gap="2">
-          <BookOpen size={20} />
-          <Text weight="medium" size="4">
-            Study
-          </Text>
-        </Flex>
-      </Box>
+      <NavigationDrawer isOpen={isDrawerOpen} onClose={() => setIsDrawerOpen(false)} />
+      <Header
+        title="Study"
+        icon={<BookOpen size={20} />}
+        onMenuClick={() => setIsDrawerOpen(true)}
+      />
 
       <Flex
         direction="column"
